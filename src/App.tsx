@@ -65,6 +65,7 @@ export default function App() {
   } | null>(null);
 
   const [showVerifyPopover, setShowVerifyPopover] = useState<boolean>(false);
+  const [certOrientation, setCertOrientation] = useState<'landscape' | 'portrait'>('landscape');
   const [copiedLink, setCopiedLink] = useState<boolean>(false);
   const [verificationResult, setVerificationResult] = useState<{
     teacherId: string;
@@ -637,9 +638,9 @@ export default function App() {
 
             const imgData = canvas.toDataURL('image/png');
 
-            // Set up a landscape A4 PDF document
+            // Set up a PDF document based on selected orientation
             const pdf = new jsPDF({
-              orientation: 'landscape',
+              orientation: certOrientation,
               unit: 'mm',
               format: 'a4',
             });
@@ -651,7 +652,7 @@ export default function App() {
             const canvasHeight = canvas.height;
             const ratio = canvasWidth / canvasHeight;
 
-            // Compute scaling to fit A4 Landscape beautifully with matching margins
+            // Compute scaling to fit A4 Portrait/Landscape beautifully with matching margins
             const margin = 12;
             let imgWidth = pdfWidth - (margin * 2);
             let imgHeight = imgWidth / ratio;
@@ -666,7 +667,7 @@ export default function App() {
 
             pdf.addImage(imgData, 'PNG', xOffset, yOffset, imgWidth, imgHeight);
 
-            const fileName = `MoEYS_CPD_Cert_${certModal.teacherId}_${certModal.courseName.replace(/[^a-zA-Z0-9]/g, '_')}.pdf`;
+            const fileName = `MoEYS_CPD_Cert_${certModal.teacherId}_${certModal.courseName.replace(/[^a-zA-Z0-9]/g, '_')}_${certOrientation}.pdf`;
             pdf.save(fileName);
 
             showToast(
@@ -806,6 +807,32 @@ export default function App() {
                     )}
                   </div>
 
+                  {/* Orientation Toggle Control */}
+                  <div className="flex items-center bg-white/10 rounded-lg p-0.5 border border-white/10 text-[10px] h-7">
+                    <button
+                      id="orientation-landscape-btn"
+                      onClick={() => setCertOrientation('landscape')}
+                      className={`px-2 py-0.5 rounded font-semibold transition-all cursor-pointer font-khmer ${
+                        certOrientation === 'landscape'
+                          ? 'bg-yellow-500 text-slate-950 font-bold'
+                          : 'text-slate-300 hover:text-white'
+                      }`}
+                    >
+                      {language === 'kh' ? 'ផ្ដេក' : 'Landscape'}
+                    </button>
+                    <button
+                      id="orientation-portrait-btn"
+                      onClick={() => setCertOrientation('portrait')}
+                      className={`px-2 py-0.5 rounded font-semibold transition-all cursor-pointer font-khmer ${
+                        certOrientation === 'portrait'
+                          ? 'bg-yellow-500 text-slate-950 font-bold'
+                          : 'text-slate-300 hover:text-white'
+                      }`}
+                    >
+                      {language === 'kh' ? 'បញ្ឈរ' : 'Portrait'}
+                    </button>
+                  </div>
+
                   <button
                     id="print-cert-btn"
                     onClick={handleDownloadPDF}
@@ -824,8 +851,17 @@ export default function App() {
                 </div>
               </div>
 
-            {/* Certificate Print Layout */}
-            <div id="certificate-print-area" className="p-8 sm:p-12 bg-amber-50/20 relative border-8 border-double border-amber-800 m-4 flex flex-col justify-between text-center items-center min-h-[500px]">
+              {/* Scrollable container for landscape/portrait certificate layouts */}
+              <div className="overflow-y-auto flex-1 max-h-[80vh] p-4 bg-slate-100 flex items-center justify-center">
+                {/* Certificate Print Layout */}
+                <div
+                  id="certificate-print-area"
+                  className={`bg-amber-50/20 relative border-8 border-double border-amber-800 flex flex-col justify-between text-center items-center shadow-md transition-all duration-300 ${
+                    certOrientation === 'landscape'
+                      ? 'p-8 sm:p-12 w-full max-w-2xl min-h-[460px] aspect-[1.414/1]'
+                      : 'p-6 sm:p-10 w-full max-w-[420px] min-h-[580px] aspect-[1/1.414]'
+                  }`}
+                >
               {/* Background watermark */}
               <div className="absolute inset-0 opacity-5 flex items-center justify-center pointer-events-none">
                 <Landmark className="w-80 h-80 text-amber-900" />
@@ -909,6 +945,7 @@ export default function App() {
                 </div>
               </div>
             </div>
+          </div>
           </div>
         </div>
       );
