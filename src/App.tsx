@@ -557,6 +557,18 @@ export default function App() {
         const courseObj = mockCourses.find((c: any) => c.titleKh === certModal.courseName || c.titleEn === certModal.courseName);
         const courseId = courseObj ? courseObj.id : 'course-1';
         const verifyUrl = `${window.location.origin}?verify=cert_${certModal.teacherId}_${courseId}`;
+        const certCode = `MoEYS-CPD-${certModal.teacherId.replace(/[^a-zA-Z0-9]/g, '')}-${courseId.toUpperCase()}`;
+        const generateSignature = (tId: string, cId: string) => {
+          let hash = 0;
+          const str = `${tId}:${cId}:MoEYS-CPD-Secure-Verification-Key-2026`;
+          for (let i = 0; i < str.length; i++) {
+            const char = str.charCodeAt(i);
+            hash = ((hash << 5) - hash) + char;
+            hash = hash & hash;
+          }
+          return Math.abs(hash).toString(36).toUpperCase().padStart(8, '0');
+        };
+        const digitalSig = `SECURE-SIG-${generateSignature(certModal.teacherId, courseId)}`;
 
         const handleLinkedInShare = async () => {
           const text = language === 'kh'
@@ -927,6 +939,10 @@ export default function App() {
                     <QRGenerator value={verifyUrl} size={60} />
                   </div>
                   <span className="text-[8px] font-mono font-bold text-slate-400 uppercase tracking-widest mt-1">VERIFIED CPD-ID</span>
+                  <div className="flex flex-col items-center -space-y-0.5 mt-0.5 text-center">
+                    <span className="text-[7px] font-mono font-bold text-slate-600 tracking-wider select-all">{certCode}</span>
+                    <span className="text-[6px] font-mono font-black text-emerald-600 uppercase tracking-wider select-all">{digitalSig}</span>
+                  </div>
                 </div>
 
                 {/* Ministry red seal simulation */}
