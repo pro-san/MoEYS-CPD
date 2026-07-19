@@ -1,0 +1,23 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Kantumruy+Pro:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", "Kantumruy Pro", ui-sans-serif, system-ui, sans-serif;
+  --font-khmer: "Kantumruy Pro", "Inter", sans-serif;
+  --font-mono: "JetBrains Mono", monospace;
+  
+  --color-moeys-blue: #0F4C81;
+  --color-moeys-blue-hover: #0D406D;
+  --color-moeys-gold: #D97706;
+  --color-moeys-gold-light: #FEF3C7;
+  --color-moeys-red: #DC2626;
+}
+
+@layer base {
+  body {
+    font-family: var(--font-sans);
+    background-color: #f8fafc;
+    color: #1e293b;
+  }
+}
+

@@ -1,0 +1,6 @@
+{
+  "name": "MoEYS CPD Platform",
+  "description": "Continuous Professional Development (CPD) Platform of the Ministry of Education, Youth and Sport (MoEYS) in Cambodia.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
