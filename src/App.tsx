@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Award, CheckCircle, Download, FileText, Landmark, X, Bell, BookOpen, LayoutDashboard, QrCode, Copy, Check, ExternalLink, Share2, ShieldAlert, Linkedin } from 'lucide-react';
+import { Award, CheckCircle, Download, FileText, Landmark, X, Bell, BookOpen, LayoutDashboard, QrCode, Copy, Check, ExternalLink, Share2, ShieldAlert, Linkedin, Printer, Eye } from 'lucide-react';
 import { defaultProfile, translations, mockCourses } from './data';
 import { Language, TeacherProfile } from './types';
 import jsPDF from 'jspdf';
@@ -65,8 +65,15 @@ export default function App() {
   } | null>(null);
 
   const [showVerifyPopover, setShowVerifyPopover] = useState<boolean>(false);
+  const [showPrintPreview, setShowPrintPreview] = useState<boolean>(false);
   const [certOrientation, setCertOrientation] = useState<'landscape' | 'portrait'>('landscape');
   const [copiedLink, setCopiedLink] = useState<boolean>(false);
+
+  // Synchronize body class for print orientation
+  useEffect(() => {
+    document.body.classList.remove('print-landscape', 'print-portrait');
+    document.body.classList.add(`print-${certOrientation}`);
+  }, [certOrientation]);
   const [verificationResult, setVerificationResult] = useState<{
     teacherId: string;
     teacherNameKh: string;
@@ -853,6 +860,15 @@ export default function App() {
                     <Download className="w-4 h-4" />
                     <span className="font-khmer">{language === 'kh' ? 'ទាញយក PDF' : 'Download PDF'}</span>
                   </button>
+
+                  <button
+                    id="print-preview-btn"
+                    onClick={() => setShowPrintPreview(true)}
+                    className="hover:text-yellow-400 flex items-center space-x-1 transition-colors cursor-pointer border-l border-white/20 pl-4"
+                  >
+                    <Printer className="w-4 h-4 text-emerald-400 animate-pulse" />
+                    <span className="font-khmer">{language === 'kh' ? 'មើលមុនពេលបោះពុម្ព' : 'Print Preview'}</span>
+                  </button>
                   <button
                     id="close-cert-btn"
                     onClick={() => setCertModal(null)}
@@ -962,6 +978,200 @@ export default function App() {
               </div>
             </div>
           </div>
+          </div>
+        </div>
+      );
+    })()}
+
+    {/* PRINT PREVIEW MODAL */}
+    {showPrintPreview && certModal && (() => {
+      const courseObj = mockCourses.find((c: any) => c.titleKh === certModal.courseName || c.titleEn === certModal.courseName);
+      const courseId = courseObj ? courseObj.id : 'course-1';
+      const verifyUrl = `${window.location.origin}?verify=cert_${certModal.teacherId}_${courseId}`;
+      const certCode = `MoEYS-CPD-${certModal.teacherId.replace(/[^a-zA-Z0-9]/g, '')}-${courseId.toUpperCase()}`;
+      
+      const generateSignature = (tId: string, cId: string) => {
+        let hash = 0;
+        const str = `${tId}:${cId}:MoEYS-CPD-Secure-Verification-Key-2026`;
+        for (let i = 0; i < str.length; i++) {
+          const char = str.charCodeAt(i);
+          hash = ((hash << 5) - hash) + char;
+          hash = hash & hash;
+        }
+        return Math.abs(hash).toString(36).toUpperCase().padStart(8, '0');
+      };
+      const digitalSig = `SECURE-SIG-${generateSignature(certModal.teacherId, courseId)}`;
+
+      return (
+        <div className="fixed inset-0 z-[110] flex flex-col bg-slate-950/95 backdrop-blur-md" id="print-preview-modal">
+          {/* Print Preview Top Control Bar */}
+          <div className="bg-slate-900 border-b border-slate-800 px-6 py-4 flex flex-col sm:flex-row justify-between items-center text-white gap-4 shadow-lg print-hidden">
+            <div className="flex items-center space-x-3 text-left">
+              <div className="bg-emerald-500/10 p-2 rounded-xl border border-emerald-500/20 text-emerald-400">
+                <Printer className="w-5 h-5 animate-pulse" />
+              </div>
+              <div>
+                <h3 className="font-khmer font-black text-sm tracking-wide text-yellow-400 uppercase">
+                  {language === 'kh' ? 'ផ្ទាំងមើលមុនពេលបោះពុម្ព' : 'Official Certificate Print Preview'}
+                </h3>
+                <p className="text-[10px] text-slate-400 uppercase font-bold tracking-wider font-mono">
+                  {language === 'kh' ? 'ទំហំក្រដាស A4 ស្ដង់ដារជាតិ' : 'Standard A4 Format (High Fidelity)'}
+                </p>
+              </div>
+            </div>
+
+            {/* Controls */}
+            <div className="flex items-center space-x-4 flex-wrap">
+              {/* Orientation selector */}
+              <div className="flex items-center space-x-2 bg-slate-800 rounded-xl p-1 border border-slate-700 text-xs">
+                <span className="text-slate-400 font-khmer text-[10px] px-1">{language === 'kh' ? 'ទម្រង់ទំព័រ៖' : 'Page Layout:'}</span>
+                <button
+                  id="preview-landscape-btn"
+                  onClick={() => setCertOrientation('landscape')}
+                  className={`px-3 py-1 rounded-lg font-semibold transition-all cursor-pointer font-khmer ${
+                    certOrientation === 'landscape'
+                      ? 'bg-yellow-500 text-slate-950 font-bold shadow-md shadow-yellow-500/20'
+                      : 'text-slate-300 hover:text-white'
+                  }`}
+                >
+                  {language === 'kh' ? 'ផ្ដេក' : 'Landscape'}
+                </button>
+                <button
+                  id="preview-portrait-btn"
+                  onClick={() => setCertOrientation('portrait')}
+                  className={`px-3 py-1 rounded-lg font-semibold transition-all cursor-pointer font-khmer ${
+                    certOrientation === 'portrait'
+                      ? 'bg-yellow-500 text-slate-950 font-bold shadow-md shadow-yellow-500/20'
+                      : 'text-slate-300 hover:text-white'
+                  }`}
+                >
+                  {language === 'kh' ? 'បញ្ឈរ' : 'Portrait'}
+                </button>
+              </div>
+
+              {/* Trigger Browser Print Button */}
+              <button
+                id="trigger-browser-print-btn"
+                onClick={() => {
+                  window.print();
+                }}
+                className="bg-emerald-600 hover:bg-emerald-500 text-white px-5 py-2 rounded-xl text-xs font-bold font-khmer flex items-center space-x-2 shadow-lg shadow-emerald-600/20 hover:scale-105 transition-all cursor-pointer"
+              >
+                <Printer className="w-4 h-4" />
+                <span>{language === 'kh' ? 'បោះពុម្ពឥឡូវនេះ' : 'Print Certificate'}</span>
+              </button>
+
+              {/* Close Button */}
+              <button
+                id="close-preview-btn"
+                onClick={() => setShowPrintPreview(false)}
+                className="bg-slate-800 hover:bg-slate-700 text-slate-200 px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer font-khmer border border-slate-700 transition-colors"
+              >
+                {language === 'kh' ? 'ត្រឡប់ក្រោយ' : 'Close Preview'}
+              </button>
+            </div>
+          </div>
+
+          {/* Interactive virtual sheet area */}
+          <div className="flex-1 overflow-auto p-6 sm:p-12 bg-slate-950/40 flex items-center justify-center">
+            {/* White/Cream Paper representation on screen */}
+            <div className="bg-white/5 p-4 sm:p-8 rounded-2xl border border-slate-800/80 shadow-2xl max-w-5xl w-full flex items-center justify-center">
+              <div
+                id="certificate-print-area"
+                className={`bg-[#fefcf6] relative border-8 border-double border-amber-800 flex flex-col justify-between text-center items-center shadow-2xl transition-all duration-300 mx-auto overflow-hidden text-slate-800 ${
+                  certOrientation === 'landscape'
+                    ? 'p-8 sm:p-12 w-full max-w-4xl min-h-[580px] aspect-[1.414/1]'
+                    : 'p-6 sm:p-10 w-full max-w-[480px] min-h-[680px] aspect-[1/1.414]'
+                }`}
+              >
+                {/* Background watermark */}
+                <div className="absolute inset-0 opacity-5 flex items-center justify-center pointer-events-none">
+                  <Landmark className="w-80 h-80 text-amber-900" />
+                </div>
+
+                {/* National Emblem Texts */}
+                <div className="space-y-1.5 z-10 font-khmer">
+                  <h4 className="text-sm font-bold tracking-widest text-amber-950 uppercase">
+                    {language === 'kh' ? 'ព្រះរាជាណាចក្រកម្ពុជា' : 'Kingdom of Cambodia'}
+                  </h4>
+                  <h5 className="text-xs font-semibold tracking-wider text-amber-900">
+                    {language === 'kh' ? 'ជាតិ សាសនា ព្រះមហាក្សត្រ' : 'Nation Religion King'}
+                  </h5>
+                  <div className="w-16 h-[1px] bg-amber-700 mx-auto"></div>
+                </div>
+
+                {/* Ministry Title */}
+                <div className="space-y-1 z-10 font-khmer mt-4">
+                  <h3 className="text-base font-black uppercase text-moeys-blue">
+                    {language === 'kh' ? 'ក្រសួងអប់រំ យុវជន និងកីឡា' : 'Ministry of Education, Youth and Sport'}
+                  </h3>
+                  <p className="text-[10px] text-slate-500 font-sans tracking-widest font-bold">
+                    NATIONAL CPD COMMITTEE FOR EDUCATION STAFF
+                  </p>
+                </div>
+
+                {/* Cert Header */}
+                <div className="space-y-2 z-10 mt-6">
+                  <h2 className="text-lg sm:text-xl md:text-2xl font-black font-khmer text-amber-900 tracking-wide">
+                    {language === 'kh' ? 'វិញ្ញាបនបត្រអភិវឌ្ឍន៍វិជ្ជាជីវៈជាប្រចាំ' : 'CERTIFICATE OF CONTINUOUS PROFESSIONAL DEVELOPMENT'}
+                  </h2>
+                  <div className="w-40 h-[2px] bg-amber-500 mx-auto"></div>
+                </div>
+
+                {/* Awarded text */}
+                <div className="space-y-3 z-10 mt-6 text-slate-600 font-khmer">
+                  <p className="text-xs sm:text-sm italic font-light">
+                    {language === 'kh' ? 'វិញ្ញាបនបត្រនេះត្រូវបានផ្តល់ជូន៖' : 'This digital credential is proudly presented to:'}
+                  </p>
+                  <h1 className="text-xl sm:text-2xl font-black text-slate-900 underline decoration-amber-500 underline-offset-8">
+                    {language === 'kh' ? certModal.educatorNameKh : certModal.educatorNameEn}
+                  </h1>
+                  <p className="text-xs sm:text-sm font-medium text-slate-700">
+                    {language === 'kh'
+                      ? `អត្តលេខ៖ ${certModal.teacherId} • មកពី៖ ${certModal.schoolKh} (${certModal.schoolKh.includes('ភ្នំពេញ') ? 'ភ្នំពេញ' : 'ខេត្ត'})`
+                      : `Educator ID: ${certModal.teacherId} • School: ${certModal.schoolEn}`}
+                  </p>
+                  <p className="text-xs sm:text-sm max-w-lg mx-auto leading-relaxed pt-2">
+                    {language === 'kh'
+                      ? `សម្រាប់ការចូលរួម និងបង្ហើយដោយជោគជ័យនូវវគ្គសិក្សា CPD ឆ្នើមស្តីពី៖`
+                      : `for active participation and successful completion of the accredited CPD training course:`}
+                  </p>
+                  <h3 className="text-base sm:text-lg font-bold text-moeys-blue italic leading-snug px-6">
+                    "{certModal.courseName}"
+                  </h3>
+                </div>
+
+                {/* Seal / Footer Area */}
+                <div className="w-full flex flex-row items-center justify-between mt-10 z-10 text-xs text-slate-500 font-khmer px-4">
+                  {/* QR Verification stamp */}
+                  <div className="flex flex-col items-center space-y-1 z-10">
+                    <div className="p-1.5 bg-white border border-slate-200 rounded flex items-center justify-center shadow-sm">
+                      <QRGenerator value={verifyUrl} size={60} />
+                    </div>
+                    <span className="text-[8px] font-mono font-bold text-slate-400 uppercase tracking-widest mt-1">VERIFIED CPD-ID</span>
+                    <div className="flex flex-col items-center -space-y-0.5 mt-0.5 text-center">
+                      <span className="text-[7px] font-mono font-bold text-slate-600 tracking-wider select-all">{certCode}</span>
+                      <span className="text-[6px] font-mono font-black text-emerald-600 uppercase tracking-wider select-all">{digitalSig}</span>
+                    </div>
+                  </div>
+
+                  {/* Ministry red seal simulation */}
+                  <div className="flex flex-col items-center space-y-1 relative pr-8">
+                    {/* Outer circle red seal stamp */}
+                    <div className="absolute -top-6 right-2 w-20 h-20 rounded-full border-4 border-red-500/30 flex items-center justify-center pointer-events-none rotate-12">
+                      <div className="w-16 h-16 rounded-full border-2 border-dashed border-red-500/30 flex flex-col items-center justify-center">
+                        <span className="text-[7px] font-black text-red-500/50 leading-none">MoEYS CPD</span>
+                        <span className="text-[8px] leading-none">🇰🇭</span>
+                      </div>
+                    </div>
+
+                    <p className="text-[10px] text-slate-400 font-sans font-semibold">Phnom Penh, {new Date().toISOString().split('T')[0]}</p>
+                    <p className="font-bold text-slate-700">{language === 'kh' ? 'គណៈកម្មការបណ្តុះបណ្តាលជាតិ' : 'Director of TTD'}</p>
+                    <p className="text-[10px] text-slate-400 italic font-light">{language === 'kh' ? 'អគ្គនាយកដ្ឋានរដ្ឋបាល និងហិរញ្ញវត្ថុ' : 'MoEYS General Department'}</p>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       );
